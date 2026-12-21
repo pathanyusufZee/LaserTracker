@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laser Shop Tracker</title>
+<style>
+:root{--bg:#f5f5f2;--card:#fff;--tx:#1c1c1a;--mu:#6b6b66;--bd:#dcdcd5;--ac:#c2410c;--ok:#15803d;--wr:#b45309;--er:#b91c1c;--okb:#dcfce7;--wrb:#fef3c7;--erb:#fee2e2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#232321;--tx:#ecece8;--mu:#9a9a94;--bd:#3a3a36;--ac:#fb923c;--ok:#4ade80;--wr:#fbbf24;--er:#f87171;--okb:#14351f;--wrb:#3b2c0a;--erb:#401414;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171716;--card:#232321;--tx:#ecece8;--mu:#9a9a94;--bd:#3a3a36;--ac:#fb923c;--ok:#4ade80;--wr:#fbbf24;--er:#f87171;--okb:#14351f;--wrb:#3b2c0a;--erb:#401414;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+h1{font-size:18px;margin:0}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:7px 12px}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}
+button.s{padding:4px 8px;font-size:13px}
+a{color:var(--ac)}
+.board{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:12px;padding:16px;overflow-x:auto}
+.col{background:color-mix(in srgb,var(--card) 60%,transparent);border:1px solid var(--bd);border-radius:12px;padding:10px;min-height:260px}
+.col.over{outline:2px dashed var(--ac)}
+.col h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);margin:0 0 10px;display:flex;justify-content:space-between}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:8px;cursor:grab}
+.card b{display:block}
+.meta{color:var(--mu);font-size:13px}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:1px 7px;margin:4px 4px 0 0}
+.ok{background:var(--okb);color:var(--ok)}.wr{background:var(--wrb);color:var(--wr)}.er{background:var(--erb);color:var(--er)}
+.late{color:var(--er);font-weight:600}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);width:min(580px,94vw);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 2px}
+input,select{width:100%;font:inherit;padding:7px 9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rev{border:1px solid var(--bd);border-radius:10px;padding:9px;margin:8px 0;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.rev.sup{opacity:.55}.rev.sup .fn{text-decoration:line-through}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;justify-content:flex-end}
+#empty{padding:30px 16px;text-align:center;color:var(--mu)}
+#toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--er);color:#fff;padding:9px 14px;border-radius:10px;display:none;max-width:90vw;z-index:9}
+.login{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.login[hidden]{display:none}
+.lbox{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px;width:min(360px,100%)}
+.lbox h2{margin:0 0 4px;font-size:18px}
+select.mv{margin-top:8px;padding:4px 6px;font-size:13px}
+[hidden]{display:none!important}
+dialog.wide{width:min(900px,96vw);max-height:92vh;overflow:auto}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px}.stat b{font-size:20px;display:block}
+table.t{width:100%;border-collapse:collapse}.t td,.t th{padding:7px;border-bottom:1px solid var(--bd);text-align:left}.t tr.rw{cursor:pointer}
+textarea{width:100%;font:inherit;padding:7px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+#qview{padding:16px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔥 Laser Shop Tracker</h1>
+  <div><span id="nav" hidden><button id="tb" class="s">Board</button> <button id="tq" class="s">Quotes</button> <button id="ts" class="s" hidden>Rates &amp; settings</button></span> <span id="sync" class="meta"></span> <span id="who" class="meta"></span> <button id="staffbtn" class="s" hidden>Staff logins</button> <button id="bak" class="s" hidden>Download backup</button> <button id="out" class="s" hidden>Log out</button> <button id="new" class="p" hidden>+ New job</button></div>
+</header>
+<div id="empty" hidden>No jobs yet. Click “+ New job” and upload the customer’s DXF.</div>
+<div class="board" id="board"></div>
+<div id="qview" hidden></div>
+<div id="toast"></div>
+<div id="login" class="login" hidden></div>
+<dialog id="dlg"></dialog>
+
+<script>
+const COLS=["Waiting","Cutting","Delayed","Ready"],LS="laser-shop-jobs-v3",OLD="laser-shop-jobs-v2",SS="laser-session",MARGIN=10,GAP=5;
+const pad=n=>String(n).padStart(2,"0"),ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>ymd(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast=m=>{const t=document.getElementById("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",7000)};
+const lget=k=>{try{const v=JSON.parse(localStorage.getItem(k)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}};
+const lset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const $=id=>document.getElementById(id);
+let jobs=[],me=null,last="";
+const isAdmin=()=>!!me&&me.role==="admin";
+const revName=i=>{let s="",n=i;do{s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)-1}while(n>=0);return s};
+const rk=r=>r.k||r.n;
+
+/* ---- talking to the shop server ---- */
+const tk=()=>{try{return localStorage.getItem("laser-token")}catch(e){return null}},auth=()=>tk()?{Authorization:"Bearer "+tk()}:{};
+const api=async(m,u,b)=>{const r=await fetch(u,{method:m,headers:{...auth(),...(b!==undefined?{"Content-Type":"application/json"}:{})},body:b!==undefined?JSON.stringify(b):undefined});let d=null;try{d=await r.json()}catch(e){}if(!r.ok)throw Object.assign(new Error((d&&d.error)||"Something went wrong."),{status:r.status});return d};
+async function load(){try{const d=await api("GET","/api/jobs"),s=JSON.stringify(d);if(s!==last){last=s;jobs=d;render();autoDelay()}$("sync").textContent="Saved on the shop computer ✓"}catch(e){if(e.status===401)location.reload();else $("sync").textContent="Can’t reach the shop computer"}}
+async function persist(j){try{const r=await api("PUT","/api/jobs/"+j.id,j),i=jobs.findIndex(x=>x.id==j.id);if(i>=0)jobs[i]=r;else jobs.push(r);last=JSON.stringify(jobs);render()}catch(e){toast(e.message);load()}}
+async function unpersist(id){try{await api("DELETE","/api/jobs/"+id)}catch(e){toast(e.message)}}
+
+/* ---- DXF reader: LINE, CIRCLE, ARC, ELLIPSE, LWPOLYLINE, POLYLINE, SPLINE, INSERT (blocks); honours $INSUNITS ---- */
+function parseDxf(t){
+  const a=t.split(/\r?\n/),S=[[], [], []];let sec="",hv="",unit=0,cur=null,blk=null;const E=[],B={};
+  for(let i=0;i+1<a.length;i+=2){const c=a[i].trim(),v=a[i+1].trim();
+    if(c==="9"){hv=v;continue}
+    if(hv==="$INSUNITS"&&c==="70"){unit=+v;hv=""}
+    if(c==="0"){cur=null;
+      if(v==="SECTION"){sec="?";continue}
+      if(v==="ENDSEC"){sec="";blk=null;continue}
+      if(v==="ENDBLK"){if(blk){const n=blk.p.find(q=>q[0]===2);if(n)B[n[1]]=blk}blk=null;continue}
+      cur={t:v,p:[],e:null};
+      if(v==="BLOCK"&&sec==="BLOCKS"){blk=cur;cur.e=[]}
+      else if(sec==="ENTITIES")E.push(cur);else if(sec==="BLOCKS"&&blk)blk.e.push(cur);else cur=null;
+      continue}
+    if(c==="2"&&sec==="?"){sec=v;continue}
+    if(cur)cur.p.push([+c,v]);}
+  const N=(e,k,d=0)=>{const x=e.p.find(q=>q[0]===k);return x?parseFloat(x[1]):d};
+  const arc=(cx,cy,rx,ry,rot,a0,a1)=>{const n=Math.max(8,Math.ceil(Math.abs(a1-a0)/0.03)),P=[],c=Math.cos(rot),s=Math.sin(rot);for(let i=0;i<=n;i++){const q=a0+(a1-a0)*i/n,x=rx*Math.cos(q),y=ry*Math.sin(q);P.push([cx+x*c-y*s,cy+x*s+y*c])}return P};
+  const bulge=(p,q,b)=>{const dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy),th=4*Math.atan(b);if(!d||!b)return[p];const h=(d/2)/Math.tan(th/2),cx=(p[0]+q[0])/2-dy/d*h,cy=(p[1]+q[1])/2+dx/d*h,a0=Math.atan2(p[1]-cy,p[0]-cx),r=Math.hypot(p[0]-cx,p[1]-cy),n=Math.max(4,Math.ceil(Math.abs(th)/0.05)),P=[];for(let i=0;i<n;i++){const q2=a0+th*i/n;P.push([cx+r*Math.cos(q2),cy+r*Math.sin(q2)])}return P};
+  const out=[];
+  const poly=(V,cl,f)=>{const P=[];const m=V.length;for(let i=0;i<(cl?m:m-1);i++)P.push(...bulge(V[i],V[(i+1)%m],V[i][2]||0));P.push(cl?V[0]:V[m-1]);out.push({pts:P.map(q=>f(q[0],q[1])),cl})};
+  const walk=(L,f,dep)=>{
+    for(let i=0;i<L.length;i++){const e=L[i];
+      if(e.t==="LINE")out.push({pts:[f(N(e,10),N(e,20)),f(N(e,11),N(e,21))],cl:false});
+      else if(e.t==="CIRCLE")out.push({pts:arc(N(e,10),N(e,20),N(e,40),N(e,40),0,0,2*Math.PI).map(q=>f(...q)),cl:true});
+      else if(e.t==="ARC"){const A=N(e,50)*Math.PI/180;let Bb=N(e,51)*Math.PI/180;if(Bb<=A)Bb+=2*Math.PI;out.push({pts:arc(N(e,10),N(e,20),N(e,40),N(e,40),0,A,Bb).map(q=>f(...q)),cl:false})}
+      else if(e.t==="ELLIPSE"){const mx=N(e,11),my=N(e,21),rx=Math.hypot(mx,my),A=N(e,41),full=Math.abs(N(e,42,2*Math.PI)-A)>=2*Math.PI-1e-6;let Bb=N(e,42,2*Math.PI);if(Bb<=A)Bb+=2*Math.PI;out.push({pts:arc(N(e,10),N(e,20),rx,rx*N(e,40,1),Math.atan2(my,mx),A,Bb).map(q=>f(...q)),cl:full})}
+      else if(e.t==="LWPOLYLINE"){const V=[];let cl=0;for(const[c,v]of e.p){if(c===70)cl=parseInt(v)&1;if(c===10)V.push([+v,0,0]);if(c===20&&V.length)V[V.length-1][1]=+v;if(c===42&&V.length)V[V.length-1][2]=+v}if(V.length>1)poly(V,cl,f)}
+      else if(e.t==="POLYLINE"){const V=[],cl=parseInt(e.p.find(q=>q[0]===70)?.[1]||0)&1;while(L[i+1]&&L[i+1].t==="VERTEX"){i++;V.push([N(L[i],10),N(L[i],20),N(L[i],42)])}if(V.length>1)poly(V,cl,f)}
+      else if(e.t==="SPLINE"){const fit=[],ctl=[];let cx=null,fx=null;for(const[c,v]of e.p){if(c===10)cx=+v;if(c===20&&cx!==null){ctl.push([cx,+v]);cx=null}if(c===11)fx=+v;if(c===21&&fx!==null){fit.push([fx,+v]);fx=null}}const P=fit.length>1?fit:ctl;if(P.length>1)out.push({pts:P.map(q=>f(...q)),cl:(N(e,70)&1)===1})}
+      else if(e.t==="INSERT"&&dep<5&&B[e.p.find(q=>q[0]===2)?.[1]]){const b=B[e.p.find(q=>q[0]===2)[1]],ix=N(e,10),iy=N(e,20),sx=N(e,41,1),sy=N(e,42,1),r=N(e,50)*Math.PI/180,c=Math.cos(r),s=Math.sin(r),bx=N(b,10),by=N(b,20);
+        walk(b.e,(x,y)=>{const X=(x-bx)*sx,Y=(y-by)*sy;return f(X*c-Y*s+ix,X*s+Y*c+iy)},dep+1)}
+    }};
+  walk(E,(x,y)=>[x,y],0);
+  if(!out.length)return null;
+  const k={1:25.4,2:304.8,3:1609344,4:1,5:10,6:1000,7:1e6,8:0.0254e-3*1000,9:0.0254,10:914.4}[unit]||1;
+  let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18,len=0,shapes=0;
+  for(const o of out){if(o.cl)shapes++;o.pts.forEach((p,i)=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);if(i)len+=Math.hypot(p[0]-o.pts[i-1][0],p[1]-o.pts[i-1][1])})}
+  const R=v=>Math.round(v*k*10)/10;
+  const par=out.map((_,i)=>i),fd=i=>par[i]===i?i:(par[i]=fd(par[i])),kp=p=>Math.round(p[0]*100)+","+Math.round(p[1]*100),mp={};
+  out.forEach((o,i)=>{for(const p of[o.pts[0],o.pts[o.pts.length-1]]){const q=kp(p);if(q in mp)par[fd(i)]=fd(mp[q]);else mp[q]=i}});
+  const pierces=new Set(out.map((_,i)=>fd(i))).size;
+  const cl=out.filter(o=>o.cl).map(o=>{let a=0,bx0=1e18,by0=1e18,bx1=-1e18,by1=-1e18;o.pts.forEach((p,i)=>{const q=o.pts[(i+1)%o.pts.length];a+=p[0]*q[1]-q[0]*p[1];bx0=Math.min(bx0,p[0]);by0=Math.min(by0,p[1]);bx1=Math.max(bx1,p[0]);by1=Math.max(by1,p[1])});return{a:Math.abs(a/2),bx0,by0,bx1,by1}}).sort((u,v)=>v.a-u.a);
+  let area=null;if(cl.length){const O=cl[0];area=O.a-cl.slice(1).filter(c=>c.bx0>=O.bx0&&c.bx1<=O.bx1&&c.by0>=O.by0&&c.by1<=O.by1).reduce((s,c)=>s+c.a,0);area=Math.round(area*k*k)}
+  return{w:R(x1-x0),h:R(y1-y0),len:Math.round(len*k),shapes,pierces,area,inch:unit===1};
+}
+/* parts that fit per sheet (bounding-box grid, edge margin + gap; an estimate, real nesting may fit more) */
+function perSheet(j,d){const L=+j.sl-2*MARGIN,W=+j.sw-2*MARGIN;if(!d||!(L>0)||!(W>0))return null;
+  const f=(p,q,w,h)=>Math.floor((p+GAP)/(w+GAP))*Math.floor((q+GAP)/(h+GAP));return Math.max(f(L,W,d.w,d.h),f(L,W,d.h,d.w))}
+function sheetInfo(j,d){const n=perSheet(j,d);if(n===null)return null;return n<1?{big:true}:{big:false,n,sheets:Math.ceil((+j.qty||1)/n)}}
+
+async function saveFile(f){if(!f)return null;try{const r=await fetch("/api/files",{method:"POST",headers:{...auth(),"X-Filename":encodeURIComponent(f.name)},body:f});if(!r.ok)throw 0;return(await r.json()).url}catch(e){toast("The file couldn’t be stored, only its name was saved.");return null}}
+async function readDxf(f){if(!f||!/\.dxf$/i.test(f.name))return null;try{return parseDxf(await f.text())}catch(e){return null}}
+
+/* ---- board ---- */
+const cur=j=>(j.revs||[]).find(r=>r.st==="approved");
+const pending=j=>{const R=j.revs||[],c=cur(j),l=R[R.length-1];return l&&l.st==="draft"&&(!c||R.indexOf(l)>R.indexOf(c))};
+function tags(j){const c=cur(j);let h=c?`<span class="tag ok">Rev ${esc(c.n)} approved</span>`:`<span class="tag er">No approved drawing</span>`;
+  if(pending(j))h+=`<span class="tag wr">Newer rev awaiting approval</span>`;
+  const i=c&&c.dxf&&sheetInfo(j,c.dxf);if(i&&i.big)h+=`<span class="tag er">Part bigger than sheet</span>`;return h}
+function render(){
+  $("empty").hidden=jobs.length>0||view!=="board";
+  $("board").innerHTML=COLS.map(s=>{
+    const list=jobs.filter(j=>j.status===s);
+    return `<div class="col" data-s="${s}"><h2><span>${s}</span><span>${list.length}</span></h2>`+list.map(j=>{
+      const late=j.due<today()&&s!=="Ready",c=cur(j),d=c&&c.dxf,i=d&&sheetInfo(j,d);
+      return `<div class="card" draggable="true" data-id="${j.id}"><b>${esc(j.part)}</b><div class="meta">${esc(j.customer)}</div>
+      <div class="meta">${esc(j.material)} · ${esc(j.thk)} · ×${esc(j.qty)}</div>
+      ${j.sl&&j.sw?`<div class="meta">Sheet ${esc(j.sl)} × ${esc(j.sw)} mm</div>`:""}
+      ${d?`<div class="meta">Part ${d.w} × ${d.h} mm · cut ${d.len} mm</div>`:""}
+      ${i&&!i.big?`<div class="meta">~${i.n} per sheet · about ${i.sheets} sheet${i.sheets>1?"s":""}</div>`:""}
+      <div class="meta">${esc(j.machine||"Unassigned")} · <span class="${late?"late":""}">Due ${esc(j.due)}</span></div>${tags(j)}
+      <select class="mv" aria-label="Move job">${COLS.map(c=>`<option ${c===s?"selected":""}>${c}</option>`).join("")}</select></div>`}).join("")+`</div>`}).join("");
+}
+function move(id,s){
+  const j=jobs.find(x=>x.id==id);if(!j||j.status===s)return false;
+  if(s==="Cutting"){
+    if(!cur(j)){toast("Can’t start cutting: no approved drawing for this job.");return false}
+    if(pending(j)&&!confirm("A newer revision is waiting for approval. Cut the approved revision "+cur(j).n+" anyway?"))return false}
+  if(s==="Ready"&&j.status!=="Cutting"){toast("A job must be in Cutting before it can be Ready.");return false}
+  j.status=s;persist(j);render();return true;
+}
+/* overdue jobs move to Delayed once per due date (staff can move them back) */
+function autoDelay(){let ch=false;for(const j of jobs)if((j.status==="Waiting"||j.status==="Cutting")&&j.due&&j.due<today()&&j.autoFor!==j.due){j.status="Delayed";j.autoFor=j.due;persist(j);ch=true}if(ch)render()}
+const board=$("board");let dragId=null;
+board.addEventListener("dragstart",e=>{const c=e.target.closest(".card");if(c)dragId=c.dataset.id});
+board.addEventListener("dragover",e=>{const c=e.target.closest(".col");if(c){e.preventDefault();c.classList.add("over")}});
+board.addEventListener("dragleave",e=>{const c=e.target.closest(".col");if(c)c.classList.remove("over")});
+board.addEventListener("drop",e=>{e.preventDefault();document.querySelectorAll(".over").forEach(x=>x.classList.remove("over"));const c=e.target.closest(".col");if(c&&dragId)move(dragId,c.dataset.s);dragId=null});
+board.addEventListener("change",e=>{const m=e.target.closest(".mv");if(m){if(!move(m.closest(".card").dataset.id,m.value))render()}});
+board.addEventListener("click",e=>{if(e.target.closest(".mv"))return;const c=e.target.closest(".card");if(c)openJob(+c.dataset.id)});
+
+const dlg=$("dlg");
+const dxfLine=(j,r)=>{if(!r.dxf)return"";const i=sheetInfo(j,r.dxf);return` · ${r.dxf.w} × ${r.dxf.h} mm, cut ${r.dxf.len} mm, ${r.dxf.shapes} closed shapes${r.dxf.inch?" (read as inches)":""}${i?(i.big?' · <b class="late">too big for sheet</b>':` · fits sheet (~${i.n}/sheet)`):""}`};
+function openJob(id){
+  const j=jobs.find(x=>x.id===id);if(!j)return;
+  const ad=isAdmin();
+  dlg.innerHTML=`<h3 style="margin:0 0 4px">${esc(j.part)}</h3><div class="meta">${esc(j.customer)} · ${esc(j.material)} ${esc(j.thk)} · ×${esc(j.qty)}</div>
+  <div class="row"><div><label>Status</label><select id="st">${COLS.map(c=>`<option ${c===j.status?"selected":""}>${c}</option>`).join("")}</select></div>
+  <div><label>Machine</label><select id="mc">${["","Laser 1","Laser 2"].map(m=>`<option ${m===j.machine?"selected":""} value="${m}">${m||"Unassigned"}</option>`).join("")}</select></div></div>
+  <div class="row"><div><label>Due date</label><input type="date" id="du" value="${esc(j.due)}"></div><div></div></div>
+  <label>Sheet size, length × width (mm)</label><div class="row"><input id="sl" type="number" min="1" value="${esc(j.sl||"")}"><input id="sw" type="number" min="1" value="${esc(j.sw||"")}"></div>
+  <h4 style="margin:16px 0 0">Drawings</h4>
+  ${[...(j.revs||[])].reverse().map(r=>`<div class="rev ${r.st==="superseded"?"sup":""}"><div><b>Rev ${esc(r.n)}</b> <span class="fn">${esc(r.file)}</span>
+   <div class="meta">${esc(r.date)}${r.note?" · "+esc(r.note):""}${r.url?` · <a href="${esc(r.url)}" target="_blank" download="${esc(r.file)}">Download</a>`:" · name only"}${dxfLine(j,r)}</div></div>
+   <div>${r.st==="approved"?'<span class="tag ok">Approved</span>':r.st==="superseded"?'<span class="tag er">Superseded</span>':`<span class="tag wr">Draft</span>${ad?` <button class="s" data-ap="${esc(rk(r))}">Approve</button>`:' <span class="meta">admin approves</span>'}`}</div></div>`).join("")}
+  <label>Add new revision (DXF from AutoCAD)</label>
+  <div class="row"><input id="rf" type="file" accept=".dxf,.dwg,.pdf"><input id="rn" placeholder="What changed?"></div>
+  <div class="bar">${ad?'<button id="del" class="s">Delete job</button>':""}<button id="cl">Close</button><button id="addrev" class="p">Add revision</button></div>`;
+  const q=s=>dlg.querySelector(s),J=()=>jobs.find(x=>x.id===id);
+  const apply=()=>{const x=J();if(!x)return;const f={machine:q("#mc").value,due:q("#du").value,sl:q("#sl").value,sw:q("#sw").value};let ch=false;for(const k in f)if(String(x[k]||"")!==f[k]){x[k]=f[k];ch=true}
+    if(ch){if(f.due!==j.due)x.autoFor=null;persist(x)}const ns=q("#st").value;if(ns!==x.status)move(x.id,ns);render()};
+  dlg.querySelectorAll("[data-ap]").forEach(b=>b.onclick=async()=>{if(!isAdmin())return toast("Only an admin can approve drawings.");apply();const x=J();x.revs.forEach(r=>{if(r.st==="approved")r.st="superseded"});x.revs.find(r=>rk(r)==b.dataset.ap).st="approved";await persist(x);render();openJob(id)});
+  q("#addrev").onclick=async()=>{
+    const f=q("#rf").files[0];if(!f)return toast("Choose a drawing file first.");
+    apply();await load();const x=J();
+    const n=revName(x.revs.length),note=q("#rn").value,[url,dxf]=await Promise.all([saveFile(f),readDxf(f)]);
+    x.revs.push({k:Date.now(),n,file:f.name,date:today(),note,by:me.name,st:"draft",url:url||null,dxf:dxf||null});await persist(x);render();openJob(id)};
+  q("#cl").onclick=()=>{apply();dlg.close()};
+  if(ad)q("#del").onclick=async()=>{if(confirm("Delete this job?")){jobs=jobs.filter(x=>x.id!==id);await unpersist(id);render();dlg.close()}};
+  if(!dlg.open)dlg.showModal();
+}
+$("new").onclick=()=>{
+  dlg.innerHTML=`<h3 style="margin:0">New job</h3>
+  <label>Customer</label><input id="c"><label>Part name</label><input id="p">
+  <div class="row"><div><label>Material</label><input id="m" value="Mild steel"></div><div><label>Thickness</label><input id="t" placeholder="3 mm"></div></div>
+  <div class="row"><div><label>Quantity</label><input id="q" type="number" value="1" min="1"></div><div><label>Due date</label><input id="d" type="date" value="${addDays(3)}"></div></div>
+  <label>Sheet size, length × width (mm)</label><div class="row"><input id="sl" type="number" min="1" value="2500"><input id="sw" type="number" min="1" value="1250"></div>
+  <label>First drawing (save as DXF in AutoCAD)</label><input id="f" type="file" accept=".dxf,.dwg,.pdf">
+  <div class="bar"><button id="cl">Cancel</button><button id="ok" class="p">Create job</button></div>`;
+  const v=i=>dlg.querySelector("#"+i).value.trim();
+  dlg.querySelector("#cl").onclick=()=>dlg.close();
+  dlg.querySelector("#ok").onclick=async()=>{
+    if(!v("c")||!v("p"))return toast("Customer and part name are required.");
+    const f=dlg.querySelector("#f").files[0],[url,dxf]=await Promise.all([saveFile(f),readDxf(f)]);
+    const j={id:Date.now(),customer:v("c"),part:v("p"),material:v("m"),thk:v("t"),qty:v("q"),due:v("d"),sl:v("sl"),sw:v("sw"),machine:"",status:"Waiting",by:me.name,
+      revs:f?[{k:Date.now(),n:"A",file:f.name,date:today(),note:"First issue",by:me.name,st:"draft",url:url||null,dxf:dxf||null}]:[]};
+    jobs.push(j);await persist(j);render();dlg.close()};
+  dlg.showModal();
+};
+
+/* ---- staff accounts (admin) ---- */
+async function openStaff(){
+  const L=await api("GET","/api/staff").catch(()=>[]);
+  dlg.innerHTML=`<h3 style="margin:0 0 6px">Staff logins</h3>
+  ${L.map(u=>`<div class="rev"><div><b>${esc(u.name)}</b> <span class="meta">ID: ${esc(u.id)} · ${u.role==="admin"?"Admin":"Staff"}</span></div><div>
+   <button class="s" data-pw="${esc(u.id)}">New password</button>${u.id!==me.id?` <button class="s" data-rm="${esc(u.id)}">Remove</button>`:""}</div></div>`).join("")}
+  <h4 style="margin:14px 0 0">Add a person</h4>
+  <div class="row"><div><label>Login ID</label><input id="ni" autocapitalize="none"></div><div><label>Name</label><input id="nn"></div></div>
+  <div class="row"><div><label>Password</label><input id="np"></div><div><label>Role</label><select id="nr"><option value="staff">Staff</option><option value="admin">Admin (approves drawings)</option></select></div></div>
+  <div class="bar"><button id="cl">Close</button><button id="add" class="p">Add person</button></div>`;
+  const q=s=>dlg.querySelector(s),run=async f=>{try{await f()}catch(e){toast(e.message)}};
+  q("#cl").onclick=()=>dlg.close();
+  dlg.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>run(async()=>{if(confirm("Remove "+b.dataset.rm+"?")){await api("DELETE","/api/staff/"+b.dataset.rm);openStaff()}}));
+  dlg.querySelectorAll("[data-pw]").forEach(b=>b.onclick=()=>run(async()=>{const p=prompt("New password for "+b.dataset.pw+":");if(!p)return;await api("PUT","/api/staff/"+b.dataset.pw,{pw:p});toast("Password changed.")}));
+  q("#add").onclick=()=>run(async()=>{await api("POST","/api/staff",{id:q("#ni").value,name:q("#nn").value,pw:q("#np").value,role:q("#nr").value});openStaff()});
+  if(!dlg.open)dlg.showModal();
+}
+$("staffbtn").onclick=openStaff;
+$("bak").onclick=()=>{location.href="/api/backup"};
+$("out").onclick=async()=>{try{await api("POST","/api/logout",{})}catch(e){}try{localStorage.removeItem("laser-token")}catch(e){}location.reload()};
+async function showLogin(){
+  const box=$("login");box.hidden=false;let first;
+  try{first=(await api("GET","/api/status")).setup}catch(e){box.innerHTML=`<div class="lbox"><h2>🔥 Laser Shop Tracker</h2><p class="meta">Can’t reach the shop computer. Check it is switched on and the tracker window is open.</p><button class="p" onclick="location.reload()">Try again</button></div>`;return}
+  box.innerHTML=`<div class="lbox"><h2>🔥 Laser Shop Tracker</h2><p class="meta">${first?"First time here: create the admin login.":"Log in to continue."}</p>
+  <label>Login ID</label><input id="li" autocapitalize="none" autocomplete="username">${first?'<label>Your name</label><input id="ln">':""}
+  <label>Password</label><input id="lp" type="password" autocomplete="current-password">
+  <div class="bar"><button id="go" class="p">${first?"Create admin & enter":"Log in"}</button></div></div>`;
+  const go=async()=>{try{enter(await api("POST",first?"/api/setup":"/api/login",{id:$("li").value,pw:$("lp").value,name:first?$("ln").value:undefined}))}catch(e){toast(e.message)}};
+  $("go").onclick=go;box.onkeydown=e=>{if(e.key==="Enter")go()};
+}
+function enter(u){
+  if(u.token){try{localStorage.setItem("laser-token",u.token)}catch(e){}}
+  me=u;$("login").hidden=true;$("who").textContent=u.name+(u.role==="admin"?" (admin)":"");$("staffbtn").hidden=$("bak").hidden=u.role!=="admin";$("out").hidden=$("new").hidden=false;
+  load();setInterval(()=>{if(!document.hidden)load()},4000);
+  $("nav").hidden=false;$("ts").hidden=u.role!=="admin";
+  api("GET","/api/settings").then(s=>{S=Object.assign(clone(DEF),s||{});S.co=Object.assign(clone(DEF.co),(s||{}).co||{})}).catch(()=>{}).then(loadQ);
+}
+/* ================= QUOTES ================= */
+const DEF={co:{name:"Your Company Name",addr:"",phone:"",gstin:""},rate:900,setup:15,margin:25,gst:18,minLine:300,util:80,valid:7,lead:5,base:20,prefix:"Q-",
+ terms:"50% advance, balance before delivery. Prices valid for the days stated. Material as per specification.",
+ mats:"Mild steel,7.85,70\nStainless steel,8.0,210\nAluminium,2.7,330",
+ spd:"Mild steel,1,10000,0.5,150\nMild steel,2,7000,0.6,150\nMild steel,3,5000,0.8,150\nMild steel,5,2500,1.2,150\nMild steel,6,2000,1.5,150\nMild steel,8,1200,2.5,150\nMild steel,10,900,3,150\nStainless steel,1,9000,0.5,600\nStainless steel,2,5000,0.7,600\nStainless steel,3,3000,1,600\nStainless steel,5,1200,2,600\nAluminium,1,8000,0.5,600\nAluminium,2,5000,0.7,600\nAluminium,3,3000,1,600"};
+let S=JSON.parse(JSON.stringify(DEF)),Q=null,quotes=[],view="board";
+const clone=o=>JSON.parse(JSON.stringify(o)),inr=n=>"₹"+(+n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const rows=t=>String(t||"").split("\n").map(l=>l.split(",").map(x=>x.trim())).filter(r=>r.length>1&&r[0]);
+const matsOf=()=>rows(S.mats).map(r=>({n:r[0],d:+r[1]||7.85,p:+r[2]||0})),spdOf=()=>rows(S.spd).map(r=>({m:r[0],t:+r[1],s:+r[2],pz:+r[3]||0,g:+r[4]||0}));
+function calcItem(it){
+  const t=parseFloat(it.thk)||0,q=Math.max(1,+it.qty||1),d=it.dxf||{},len=+it.len||0,pz=+it.pierces||0,w=+it.w||0,h=+it.h||0;
+  const m=matsOf().find(x=>x.n===it.mat)||{d:7.85,p:0},R=spdOf().filter(r=>r.m===it.mat).sort((a,b)=>a.t-b.t),r=R.find(x=>x.t===t)||R.find(x=>x.t>t)||R[R.length-1];
+  const warn=!r?"No cutting speed set for this material/thickness (Rates & settings)":r.t!==t?"Using speed of "+r.t+" mm":"";
+  const kg=(w*h/1e6)/((+S.util||80)/100)*(t/1000)*m.d*1000,hrs=r&&r.s?(len/r.s+pz*r.pz/60)/60:0;
+  const mat=kg*m.p,mac=hrs*(+S.rate||0),gas=hrs*(r?r.g:0),ext=+it.extra||0,setup=(+S.setup||0)/60*(+S.rate||0);
+  const cost=q*(mat+mac+gas+ext)+setup,price=Math.max(cost*(1+(+S.margin||0)/100),+S.minLine||0);
+  return{q,kg,mat:q*mat,mac:q*mac,gas:q*gas,ext:q*ext,setup,cost,price,unit:price/q,min:q*hrs*60,warn,net:d.area?d.area/1e6*(t/1000)*m.d*1000:null};
+}
+function tot(q){let sub=0,cost=0;q.items.forEach(i=>{i.c=calcItem(i);sub+=i.c.price;cost+=i.c.cost});const disc=sub*(+q.disc||0)/100,tax=(sub-disc)*(+S.gst||0)/100;return q.t={sub,disc,tax,total:sub-disc+tax,cost}}
+const blank=()=>({id:Date.now()+Math.floor(Math.random()*999),part:"",mat:(matsOf()[0]||{}).n||"",thk:"3",qty:1,w:"",h:"",len:"",pierces:"",extra:0});
+const newQ=()=>({id:Date.now(),no:"",customer:"",phone:"",addr:"",gstin:"",items:[blank()],disc:0,notes:"",status:"Draft",created:today(),by:me.name,t0:Date.now()});
+async function loadQ(){try{const d=await api("GET","/api/quotes"),s=JSON.stringify(d);if(s!==loadQ.l){loadQ.l=s;quotes=d;if(view==="quotes"&&!dlg.open)renderQ()}}catch(e){}}
+const age=q=>(Date.now()-new Date(q.created+"T00:00").getTime())/864e5;
+const stat=(a,b)=>`<div class="stat"><span class="meta">${a}</span><b>${b}</b></div>`;
+function renderQ(){
+  const f=($("qf")?.value||"").toLowerCase(),L=quotes.filter(q=>(q.customer+q.no).toLowerCase().includes(f)).sort((a,b)=>b.id-a.id);
+  const A=quotes.filter(q=>q.status==="Accepted"),X=quotes.filter(q=>q.status==="Rejected"),n=quotes.length,secs=quotes.reduce((s,q)=>s+(q.secs||0),0),sum=a=>a.reduce((s,q)=>s+((q.t||{}).total||0),0);
+  $("qview").innerHTML=`<div class="stats">${stat("Quotes made",n)}${stat("Quoted value",inr(sum(quotes)))}${stat("Accepted value",inr(sum(A)))}${stat("Win rate",A.length+X.length?Math.round(100*A.length/(A.length+X.length))+"%":"–")}${stat("Avg time per quote",n?(secs/n/60).toFixed(1)+" min":"–")}${stat("Hours saved (vs "+S.base+" min each)",Math.max(0,(n*(+S.base||0)*60-secs)/3600).toFixed(1))}</div>
+  <div class="bar" style="justify-content:space-between;margin:0 0 10px"><input id="qf" placeholder="Search customer or quote no." style="max-width:280px" value="${esc(f)}"><button id="nq" class="p">+ New quote</button></div>
+  <div style="overflow-x:auto"><table class="t"><tr><th>No.</th><th>Customer</th><th>Parts</th><th>Total</th><th>Date</th><th>Status</th></tr>${L.map(q=>{const ex=q.status!=="Accepted"&&q.status!=="Rejected"&&age(q)>(+S.valid||7);
+   return`<tr class="rw" data-q="${q.id}"><td>${esc(q.no)}</td><td>${esc(q.customer)}</td><td>${q.items.length}</td><td>${inr((q.t||{}).total)}</td><td>${esc(q.created)}</td><td><span class="tag ${q.status==="Accepted"?"ok":q.status==="Rejected"||ex?"er":"wr"}">${ex?"Expired":q.status}</span>${q.status==="Sent"&&age(q)>3&&!ex?'<span class="tag wr">Follow up</span>':""}</td></tr>`}).join("")||'<tr><td colspan="6" class="meta">No quotes yet.</td></tr>'}</table></div>`;
+  $("qf").oninput=()=>{renderQ();const x=$("qf");x.focus();x.setSelectionRange(99,99)};$("nq").onclick=()=>{Q=newQ();ed()};
+  $("qview").querySelectorAll("[data-q]").forEach(r=>r.onclick=()=>{Q=clone(quotes.find(q=>q.id==r.dataset.q));ed()});
+}
+function ed(){
+  const ad=isAdmin();dlg.className="wide";
+  const mo=v=>matsOf().map(m=>`<option ${m.n===v?"selected":""}>${esc(m.n)}</option>`).join(""),fi=(f,l,v,t="text",i)=>`<div><label>${l}</label><input type="${t}" data-f="${f}" ${i!==undefined?`data-i="${i}"`:""} value="${esc(v)}"></div>`;
+  dlg.innerHTML=`<h3 style="margin:0">${Q.no?"Quote "+esc(Q.no):"New quote"} <span class="tag wr">${Q.status}</span></h3>
+  <div class="row">${fi("customer","Customer",Q.customer)}${fi("phone","WhatsApp / phone",Q.phone)}</div><div class="row">${fi("addr","Address",Q.addr)}${fi("gstin","Customer GSTIN (optional)",Q.gstin)}</div>
+  ${Q.items.map((it,n)=>`<div class="rev" style="display:block"><div class="g">${fi("part","Part name",it.part,"text",n)}<div><label>Material</label><select data-f="mat" data-i="${n}">${mo(it.mat)}</select></div>${fi("thk","Thickness mm",it.thk,"number",n)}${fi("qty","Quantity",it.qty,"number",n)}</div>
+   <div class="g"><div><label>DXF ${it.file?"("+esc(it.file)+")":""}</label><input type="file" accept=".dxf,.dwg,.pdf" data-file="${n}"></div>${fi("w","Width mm",it.w,"number",n)}${fi("h","Height mm",it.h,"number",n)}${fi("len","Cut length mm",it.len,"number",n)}${fi("pierces","Pierces",it.pierces,"number",n)}${fi("extra","Extra ₹/pc (bend, finish)",it.extra,"number",n)}</div>
+   <div class="meta" id="r${n}" style="margin-top:6px"></div>${Q.items.length>1?`<button class="s" data-rm="${n}">Remove part</button>`:""}</div>`).join("")}
+  <button class="s" id="ad">+ Add part</button>
+  <div class="row">${fi("disc","Discount %",Q.disc,"number")}${fi("notes","Notes (shown on quote)",Q.notes)}</div><div id="tt" style="margin-top:10px"></div>
+  <div class="bar"><button id="cl">Close</button><button id="pe">Print / PDF (English)</button><button id="pm">PDF (मराठी)</button><button id="we">WhatsApp</button><button id="wm">WhatsApp मराठी</button><button id="du">Duplicate</button>${ad&&Q.no?'<button id="dq">Delete</button>':""}<button id="rj">Rejected</button><button id="sv" class="p">Save</button><button id="ac" class="p">Accept → job cards</button></div>`;
+  if(!dlg.open)dlg.showModal();sum_();
+}
+function sum_(){const ad=isAdmin(),T=tot(Q);Q.items.forEach((it,n)=>{const c=it.c,e=$("r"+n);if(e)e.innerHTML=`<b>${inr(c.unit)}</b> per piece · line total <b>${inr(c.price)}</b> · ~${c.min.toFixed(1)} min cutting/part${it.dxf&&it.dxf.inch?" · DXF read as inches":""}${ad?`<br>Cost: material ${inr(c.mat)} (${(c.kg*c.q).toFixed(2)} kg) + machine ${inr(c.mac)} + gas ${inr(c.gas)} + extras ${inr(c.ext)} + setup ${inr(c.setup)} = ${inr(c.cost)}`:""}${c.warn?`<br><b class="late">${c.warn}</b>`:""}`});
+  $("tt").innerHTML=`<div class="meta">Subtotal ${inr(T.sub)}${T.disc?" · Discount −"+inr(T.disc):""} · GST ${S.gst}% ${inr(T.tax)}</div><h3 style="margin:2px 0">Total ${inr(T.total)}</h3>${ad?`<div class="meta">Your cost ${inr(T.cost)} · profit before GST ${inr(T.sub-T.disc-T.cost)}</div>`:""}`}
+dlg.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f||!Q)return;(e.target.dataset.i!==undefined?Q.items[+e.target.dataset.i]:Q)[f]=e.target.value;sum_()});
+dlg.addEventListener("change",async e=>{const i=e.target.dataset.file;if(i===undefined||!Q)return;const f=e.target.files[0];if(!f)return;const[url,dxf]=await Promise.all([saveFile(f),readDxf(f)]),it=Q.items[+i];
+  Object.assign(it,{file:f.name,url:url||null,dxf:dxf||null});if(dxf){Object.assign(it,{w:dxf.w,h:dxf.h,len:dxf.len,pierces:dxf.pierces});if(!it.part)it.part=f.name.replace(/\.[^.]+$/,"")}else toast("Not a DXF: please enter size and cut length by hand.");ed()});
+dlg.addEventListener("close",()=>{Q=null;dlg.className=""});
+dlg.addEventListener("click",async e=>{if(!Q||!e.target.id&&e.target.dataset.rm===undefined)return;const id=e.target.id;
+  if(e.target.dataset.rm!==undefined){Q.items.splice(+e.target.dataset.rm,1);return ed()}
+  if(id==="ad"){Q.items.push(blank());ed()}else if(id==="cl")dlg.close();else if(id==="sv")saveQ();
+  else if(id==="pe"||id==="pm")printQ(id==="pm"?"mr":"en");else if(id==="we"||id==="wm")wa(id==="wm"?"mr":"en");
+  else if(id==="rj"){Q.status="Rejected";await saveQ();dlg.close()}else if(id==="ac")accept();
+  else if(id==="du"){const c=clone(Q);Object.assign(c,{id:Date.now(),no:"",status:"Draft",created:today(),secs:0,t0:Date.now(),jobIds:null});Q=c;ed()}
+  else if(id==="dq"&&confirm("Delete this quote?")){await api("DELETE","/api/quotes/"+Q.id).catch(x=>toast(x.message));quotes=quotes.filter(x=>x.id!==Q.id);dlg.close();renderQ()}});
+async function saveQ(silent){
+  if(!Q.customer.trim()){toast("Enter the customer name.");return false}
+  tot(Q);if(!Q.no&&!Q.secs)Q.secs=Math.round((Date.now()-Q.t0)/1000);
+  try{Object.assign(Q,await api("PUT","/api/quotes/"+Q.id,Q));loadQ.l="";await loadQ();if(!silent)toast("Saved "+Q.no);return true}catch(e){toast(e.message);return false}}
+async function accept(){
+  if(Q.status==="Accepted")return toast("Already accepted.");
+  if(!confirm("Accept this quote and create "+Q.items.length+" job card(s) on the Board?"))return;
+  const ids=[];Q.status="Accepted";if(!await saveQ(true)){Q.status="Draft";return}
+  for(const[n,it]of Q.items.entries()){const id=Date.now()+n;ids.push(id);await persist({id,customer:Q.customer,part:it.part||"Part "+(n+1),material:it.mat,thk:it.thk+" mm",qty:it.qty,due:addDays(+S.lead||5),sl:"2500",sw:"1250",machine:"",status:"Waiting",by:me.name,quote:Q.no,
+    revs:it.file?[{k:Date.now()+n,n:"A",file:it.file,date:today(),note:"From quote "+Q.no,by:me.name,st:"draft",url:it.url||null,dxf:it.dxf||null}]:[]})}
+  Q.jobIds=ids;await saveQ(true);load();dlg.close();toast("Created "+ids.length+" job card(s). Approve the drawings on the Board.")}
+const LB={en:{q:"QUOTATION",to:"To",no:"Quote no.",dt:"Date",it:"Part",mat:"Material",qty:"Qty",rate:"Rate / pc",amt:"Amount",sub:"Subtotal",ds:"Discount",gst:"GST",tot:"TOTAL",val:"Valid until",tm:"Terms"},
+ mr:{q:"कोटेशन",to:"ग्राहक",no:"कोटेशन क्र.",dt:"दिनांक",it:"भाग",mat:"साहित्य",qty:"नग",rate:"दर / नग",amt:"रक्कम",sub:"उप-एकूण",ds:"सूट",gst:"जीएसटी",tot:"एकूण रक्कम",val:"वैधता",tm:"अटी"}};
+function printQ(l){
+  const T=tot(Q),b=LB[l],co=S.co,vd=new Date(new Date(Q.created+"T00:00").getTime()+(+S.valid||7)*864e5).toISOString().slice(0,10);
+  const w=window.open("","_blank");if(!w)return toast("Allow pop-ups to print the quote.");
+  w.document.write(`<!DOCTYPE html><meta charset="utf-8"><title>${esc(Q.no||"Quote")}</title><style>body{font:14px system-ui,sans-serif;margin:30px;color:#111}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border-bottom:1px solid #ccc;padding:6px;text-align:left}.r{text-align:right}h1{margin:0}</style>
+  <h1>${esc(co.name)}</h1><div>${esc(co.addr)} ${co.phone?" · "+esc(co.phone):""} ${co.gstin?" · GSTIN "+esc(co.gstin):""}</div><h2>${b.q}</h2>
+  <div>${b.no}: <b>${esc(Q.no)}</b> &nbsp; ${b.dt}: ${esc(Q.created)} &nbsp; ${b.val}: ${vd}</div><div>${b.to}: <b>${esc(Q.customer)}</b> ${esc(Q.addr)} ${Q.gstin?"· GSTIN "+esc(Q.gstin):""}</div>
+  <table><tr><th>#</th><th>${b.it}</th><th>${b.mat}</th><th class="r">${b.qty}</th><th class="r">${b.rate}</th><th class="r">${b.amt}</th></tr>${Q.items.map((i,n)=>`<tr><td>${n+1}</td><td>${esc(i.part)}</td><td>${esc(i.mat)} ${esc(i.thk)} mm</td><td class="r">${i.c.q}</td><td class="r">${inr(i.c.unit)}</td><td class="r">${inr(i.c.price)}</td></tr>`).join("")}
+  <tr><td colspan="5" class="r">${b.sub}</td><td class="r">${inr(T.sub)}</td></tr>${T.disc?`<tr><td colspan="5" class="r">${b.ds}</td><td class="r">−${inr(T.disc)}</td></tr>`:""}<tr><td colspan="5" class="r">${b.gst} ${S.gst}%</td><td class="r">${inr(T.tax)}</td></tr><tr><td colspan="5" class="r"><b>${b.tot}</b></td><td class="r"><b>${inr(T.total)}</b></td></tr></table>
+  ${Q.notes?`<p>${esc(Q.notes)}</p>`:""}<p><b>${b.tm}:</b> ${esc(S.terms)}</p><script>onload=()=>print()<\/script>`);w.document.close()}
+function wa(l){
+  const T=tot(Q),m=l==="mr",co=S.co.name,ln=Q.items.map((i,n)=>`${n+1}. ${i.part||"Part"} – ${i.mat} ${i.thk}mm × ${i.c.q} = ${inr(i.c.price)} (${inr(i.c.unit)}/${m?"नग":"pc"})`).join("\n");
+  const msg=m?`नमस्कार ${Q.customer},\n${co} कडून कोटेशन ${Q.no}:\n\n${ln}\n\nउप-एकूण ${inr(T.sub)}${T.disc?"\nसूट −"+inr(T.disc):""}\nजीएसटी ${S.gst}% ${inr(T.tax)}\n*एकूण ${inr(T.total)}*\n\nहे कोटेशन ${S.valid} दिवस वैध आहे. धन्यवाद!`
+   :`Hello ${Q.customer},\nQuotation ${Q.no} from ${co}:\n\n${ln}\n\nSubtotal ${inr(T.sub)}${T.disc?"\nDiscount −"+inr(T.disc):""}\nGST ${S.gst}% ${inr(T.tax)}\n*Total ${inr(T.total)}*\n\nValid for ${S.valid} days. Thank you!`;
+  let p=String(Q.phone||"").replace(/\D/g,"");if(p.length===10)p="91"+p;
+  window.open("https://wa.me/"+p+"?text="+encodeURIComponent(msg),"_blank");if(Q.status==="Draft"){Q.status="Sent";saveQ(true)}}
+const SF=[["co.name","Company name"],["co.phone","Phone"],["co.addr","Address"],["co.gstin","Your GSTIN"],["rate","Machine rate ₹ per hour"],["setup","Setup time per part line (minutes)"],["margin","Profit margin %"],["gst","GST %"],["minLine","Minimum charge per line ₹"],["util","Sheet use % (nesting efficiency)"],["valid","Quote valid (days)"],["lead","Default delivery (days)"],["base","Your old minutes per quote (to measure saving)"],["prefix","Quote number prefix"],["terms","Terms on the quote"]];
+function openSettings(){
+  const g=k=>k.split(".").reduce((o,x)=>o[x],S);dlg.className="wide";
+  dlg.innerHTML=`<h3 style="margin:0 0 4px">Rates & settings</h3><p class="meta">The starting numbers are examples only. Replace them with your real rates before sending quotes.</p><div class="row">${SF.map(([k,l])=>`<div><label>${l}</label><input data-s="${k}" value="${esc(g(k))}"></div>`).join("")}</div>
+  <label>Materials, one per line: name, density (g/cm³), price ₹ per kg</label><textarea rows="4" data-s="mats">${esc(S.mats)}</textarea>
+  <label>Cutting speeds, one per line: material, thickness mm, speed mm/min, pierce seconds, gas ₹ per hour</label><textarea rows="9" data-s="spd">${esc(S.spd)}</textarea>
+  <div class="bar"><button id="cl">Close</button><button id="ss" class="p">Save settings</button></div>`;
+  dlg.querySelector("#cl").onclick=()=>dlg.close();
+  dlg.querySelector("#ss").onclick=async()=>{const n=clone(S);dlg.querySelectorAll("[data-s]").forEach(i=>{const p=i.dataset.s.split(".");let o=n;while(p.length>1)o=o[p.shift()];o[p[0]]=i.value});
+    try{await api("PUT","/api/settings",n);S=n;toast("Settings saved.");dlg.close()}catch(e){toast(e.message)}};
+  dlg.showModal()}
+function show(v){view=v;$("board").hidden=v!=="board";$("qview").hidden=v!=="quotes";$("empty").hidden=v!=="board"||jobs.length>0;$("new").hidden=v!=="board"||!me;if(v==="quotes"){renderQ();loadQ()}}
+$("tb").onclick=()=>show("board");$("tq").onclick=()=>show("quotes");$("ts").onclick=openSettings;
+setInterval(()=>{if(me&&!document.hidden&&view==="quotes")loadQ()},5000);
+
+api("GET","/api/me").then(enter).catch(showLogin);
+render();
+</script>
+</body>
+</html>

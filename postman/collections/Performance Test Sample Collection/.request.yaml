@@ -1,0 +1,24 @@
+$kind: http-request
+name: ""
+url: http://localhost:3000/api/jobs/1001
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"id\": \"3001\",\r
+
+    \  \"customer\": \"Delta Metals\",\r
+
+    \  \"material\": \"Mild steel 5mm\",\r
+
+    \  \"qty\": 15,\r
+
+    \  \"revs\": [{\"k\": 1, \"st\": \"approved\", \"name\": \"gear.dxf\"}]\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: f6bdff833e4bb713c2e7169d0539035ccef47b22a9290213
+order: 1000
